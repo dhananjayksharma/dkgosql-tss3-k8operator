@@ -28,3 +28,5 @@ go.work
 
 # Kubeconfig might contain secrets
 *.kubeconfig
+
+k8s-dkgosql-tss3-k8operator-readme.txt
