@@ -1,0 +1,7 @@
+namespace: dkgosqltsns
+
+resources:
+- ../buckets
+
+patches:
+- path: s3-endpoint-local.patch.yaml

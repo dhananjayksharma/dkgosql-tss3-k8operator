@@ -5,7 +5,6 @@ metadata:
     app.kubernetes.io/name: dkgosql-tss3-k8operator
     app.kubernetes.io/managed-by: kustomize
   name: dkgosqlts-01
-  namespace: dkgosqltsns
 spec:
   bucketName: dkgosqlts-extk8s-01
   secretRef: s3-secret

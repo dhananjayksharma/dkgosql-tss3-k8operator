@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: s3-secret
+stringData:
+  endpoint: http://127.0.0.1:9000
+---
+apiVersion: infra.gomicroservicesrunner.in/v1
+kind: TSS3Bucket
+metadata:
+  name: dkgosqlts-01
+spec:
+  endpoint: http://127.0.0.1:9000

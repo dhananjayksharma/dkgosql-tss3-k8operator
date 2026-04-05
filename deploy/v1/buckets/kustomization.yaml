@@ -1,4 +1,8 @@
+namespace: dkgosqltsns
+
 ## Append samples of your project ##
 resources:
+- namespace.yaml
+- s3-secret.yaml
 - tss3bucket.yaml
 # +kubebuilder:scaffold:manifestskustomizesamples

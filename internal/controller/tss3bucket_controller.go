@@ -45,9 +45,9 @@ type TSS3BucketReconciler struct {
 	Scheme *runtime.Scheme
 }
 
-func newS3Client(ctx context.Context, c client.Client, ns string, secretRef string) (*s3.Client, error) {
+func newS3Client(ctx context.Context, c client.Client, bucket *infrav1.TSS3Bucket) (*s3.Client, error) {
 	sec := &corev1.Secret{}
-	if err := c.Get(ctx, types.NamespacedName{Name: secretRef, Namespace: ns}, sec); err != nil {
+	if err := c.Get(ctx, types.NamespacedName{Name: bucket.Spec.SecretRef, Namespace: bucket.Namespace}, sec); err != nil {
 		return nil, err
 	}
 
@@ -55,6 +55,12 @@ func newS3Client(ctx context.Context, c client.Client, ns string, secretRef stri
 	accessKey := string(sec.Data["accessKey"])
 	secretKey := string(sec.Data["secretKey"])
 	region := string(sec.Data["region"])
+	if bucket.Spec.Endpoint != "" {
+		endpoint = bucket.Spec.Endpoint
+	}
+	if bucket.Spec.Region != "" {
+		region = bucket.Spec.Region
+	}
 
 	resolver := aws.EndpointResolverWithOptionsFunc(func(service, reg string, _ ...interface{}) (aws.Endpoint, error) {
 		return aws.Endpoint{
@@ -134,7 +140,7 @@ func (r *TSS3BucketReconciler) SetupWithManager(mgr ctrl.Manager) error {
 }
 
 func (r *TSS3BucketReconciler) reconcileBucket(ctx context.Context, cr *infrav1.TSS3Bucket) error {
-	s3c, err := newS3Client(ctx, r.Client, cr.Namespace, cr.Spec.SecretRef)
+	s3c, err := newS3Client(ctx, r.Client, cr)
 	if err != nil {
 		return err
 	}
@@ -157,7 +163,7 @@ func (r *TSS3BucketReconciler) deleteBucketIfAllowed(ctx context.Context, cr *in
 		return fmt.Errorf("bucket is locked, refusing delete")
 	}
 
-	s3c, err := newS3Client(ctx, r.Client, cr.Namespace, cr.Spec.SecretRef)
+	s3c, err := newS3Client(ctx, r.Client, cr)
 	if err != nil {
 		return err
 	}
