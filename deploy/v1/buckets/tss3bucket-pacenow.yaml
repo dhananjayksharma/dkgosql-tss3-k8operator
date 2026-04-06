@@ -1,0 +1,15 @@
+apiVersion: infra.gomicroservicesrunner.in/v1
+kind: TSS3Bucket
+metadata:
+  labels:
+    app.kubernetes.io/name: dkgosql-tss3-k8operator
+    app.kubernetes.io/managed-by: kustomize
+  name: dkgosqlts-01
+spec:
+  bucketName: dkgosqlts-extk8s-01-ver11
+  secretRef: s3-secret
+  endpoint: http://minio.minio.svc.cluster.local:9000
+  region: us-east-1
+  versioning: false
+  forceDelete: true
+  locked: false 

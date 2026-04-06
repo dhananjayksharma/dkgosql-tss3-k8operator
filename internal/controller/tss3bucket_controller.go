@@ -19,6 +19,11 @@ package controller
 import (
 	"context"
 	"fmt"
+	"log"
+	"net"
+	"net/url"
+	"os"
+	"strings"
 	"time"
 
 	"k8s.io/apimachinery/pkg/api/meta"
@@ -62,6 +67,11 @@ func newS3Client(ctx context.Context, c client.Client, bucket *infrav1.TSS3Bucke
 		region = bucket.Spec.Region
 	}
 
+	endpoint, err := normalizeS3Endpoint(endpoint)
+	if err != nil {
+		return nil, err
+	}
+
 	resolver := aws.EndpointResolverWithOptionsFunc(func(service, reg string, _ ...interface{}) (aws.Endpoint, error) {
 		return aws.Endpoint{
 			URL:               endpoint,
@@ -81,6 +91,56 @@ func newS3Client(ctx context.Context, c client.Client, bucket *infrav1.TSS3Bucke
 	return s3.NewFromConfig(cfg, func(o *s3.Options) {
 		o.UsePathStyle = true
 	}), nil
+}
+
+func normalizeS3Endpoint(raw string) (string, error) {
+	if raw == "" {
+		return "", fmt.Errorf("s3 endpoint is required")
+	}
+
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		return "", fmt.Errorf("parse s3 endpoint: %w", err)
+	}
+	if parsed.Scheme == "" || parsed.Host == "" {
+		return "", fmt.Errorf("s3 endpoint must include scheme and host: %q", raw)
+	}
+
+	host := parsed.Hostname()
+	port := parsed.Port()
+
+	// When the controller runs on the host, cluster-local DNS names are not resolvable.
+	// Rewrite them to localhost so they work with a local port-forward.
+	if !runningInCluster() && isClusterServiceHost(host) {
+		host = "127.0.0.1"
+		if port == "9001" {
+			port = "9000"
+		}
+	}
+
+	// MinIO serves the S3 API on 9000; 9001 is the console UI.
+	if isMinIOHost(host) && port == "9001" {
+		port = "9000"
+	}
+
+	parsed.Host = net.JoinHostPort(host, port)
+	if port == "" {
+		parsed.Host = host
+	}
+
+	return parsed.String(), nil
+}
+
+func runningInCluster() bool {
+	return os.Getenv("KUBERNETES_SERVICE_HOST") != ""
+}
+
+func isClusterServiceHost(host string) bool {
+	return strings.HasSuffix(host, ".svc") || strings.HasSuffix(host, ".svc.cluster.local")
+}
+
+func isMinIOHost(host string) bool {
+	return strings.Contains(strings.ToLower(host), "minio")
 }
 
 // +kubebuilder:rbac:groups=infra.gomicroservicesrunner.in,resources=tss3buckets,verbs=get;list;watch;create;update;patch;delete
@@ -155,6 +215,7 @@ func (r *TSS3BucketReconciler) reconcileBucket(ctx context.Context, cr *infrav1.
 	_, err = s3c.CreateBucket(ctx, &s3.CreateBucketInput{
 		Bucket: aws.String(cr.Spec.BucketName),
 	})
+	log.Printf("Bucket name %s", cr.Spec.BucketName)
 	return err
 }
 
