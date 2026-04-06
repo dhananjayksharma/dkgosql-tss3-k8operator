@@ -1,9 +1,0 @@
-apiVersion: infra.gomicroservicesrunner.in/v1
-kind: TSS3Bucket
-metadata:
-  labels:
-    app.kubernetes.io/name: dkgosql-tss3-k8operator
-    app.kubernetes.io/managed-by: kustomize
-  name: tss3bucket-sample
-spec:
-  # TODO(user): Add fields here

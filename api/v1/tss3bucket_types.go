@@ -20,50 +20,40 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
+const (
+	PENDING_STATE  = "PENDING"
+	CREATED_STATE  = "CREATED"
+	CREATING_STATE = "CREATING"
+	ERROR_STATE    = "ERROR"
+)
+
 // EDIT THIS FILE!  THIS IS SCAFFOLDING FOR YOU TO OWN!
 // NOTE: json tags are required.  Any new fields you add must have json tags for the fields to be serialized.
 
 // TSS3BucketSpec defines the desired state of TSS3Bucket
 type TSS3BucketSpec struct {
-	// INSERT ADDITIONAL SPEC FIELDS - desired state of cluster
-	// Important: Run "make" to regenerate code after modifying this file
-	// The following markers will use OpenAPI v3 schema to validate the value
-	// More info: https://book.kubebuilder.io/reference/markers/crd-validation.html
-
-	// foo is an example field of TSS3Bucket. Edit tss3bucket_types.go to remove/update
-	// +optional
-	// Name is name of the s3object to create a store name
-	Name string `json:"name"`
-
+	// BucketName is name of the s3object to create a store name
+	BucketName string `json:"bucketName"`
+	SecretRef  string `json:"secretRef"`
+	Region     string `json:"region,omitempty"`
+	Endpoint   string `json:"endpoint,omitempty"`
+	Versioning bool   `json:"versioning,omitempty"`
+	// ForceDelete force delete
+	ForceDelete bool `json:"forceDelete,omitempty"`
 	// Locked prevents deletion of binary from objects from the s3object
-	Locked bool `json:"locked"`
+	Locked bool `json:"locked,omitempty"`
 }
 
 // TSS3BucketStatus defines the observed state of TSS3Bucket.
 type TSS3BucketStatus struct {
-	// INSERT ADDITIONAL STATUS FIELD - define observed state of cluster
-	// Important: Run "make" to regenerate code after modifying this file
-
-	// For Kubernetes API conventions, see:
-	// https://github.com/kubernetes/community/blob/master/contributors/devel/sig-architecture/api-conventions.md#typical-status-properties
-
-	// conditions represent the current state of the TSS3Bucket resource.
-	// Each condition has a unique type and reflects the status of a specific aspect of the resource.
-	//
-	// Standard condition types include:
-	// - "Available": the resource is fully functional
-	// - "Progressing": the resource is being created or updated
-	// - "Degraded": the resource failed to reach or maintain its desired state
-	//
-	// The status of each condition is one of True, False, or Unknown.
-	// +listType=map
-	// +listMapKey=type
-	// +optional
+	Phase      string             `json:"phase,omitempty"`
+	Message    string             `json:"message,omitempty"`
 	Conditions []metav1.Condition `json:"conditions,omitempty"`
 }
 
 // +kubebuilder:object:root=true
 // +kubebuilder:subresource:status
+// +kubebuilder:printcolumn:name="State",type=string,JSONPath=`.status.state`
 
 // TSS3Bucket is the Schema for the tss3buckets API
 type TSS3Bucket struct {
